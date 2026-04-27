@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TenderAI — Government Tender Intelligence Platform</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e2d4a;
+    --accent: #3b82f6;
+    --accent2: #6366f1;
+    --teal: #14b8a6;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --mono: 'Courier New', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-text span { color: var(--accent); }
+  .badge-live {
+    background: rgba(34,197,94,0.12);
+    border: 1px solid rgba(34,197,94,0.3);
+    color: var(--green);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot-pulse {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+  /* NAV TABS */
+  .tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex; gap: 0;
+  }
+  .tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* CONTENT */
+  .content { padding: 28px; max-width: 1200px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* STAT CARDS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-size: 28px; font-weight: 700; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .text-blue { color: var(--accent); }
+  .text-green { color: var(--green); }
+  .text-orange { color: var(--orange); }
+  .text-teal { color: var(--teal); }
+
+  /* TENDER TABLE */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title { font-size: 14px; font-weight: 600; }
+  .pill {
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .pill-green { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+  .pill-orange { background: rgba(245,158,11,0.12); color: var(--orange); border: 1px solid rgba(245,158,11,0.25); }
+  .pill-blue { background: rgba(59,130,246,0.12); color: var(--accent); border: 1px solid rgba(59,130,246,0.25); }
+  .pill-red { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.25); }
+  .pill-teal { background: rgba(20,184,166,0.12); color: var(--teal); border: 1px solid rgba(20,184,166,0.25); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 11px 16px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  td { padding: 13px 16px; font-size: 13px; border-bottom: 1px solid rgba(30,45,74,0.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(59,130,246,0.04); }
+  .tender-name { font-weight: 600; font-size: 13px; line-height: 1.4; }
+  .tender-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .value-badge { font-weight: 700; }
+  .filter-bar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .filter-chip {
+    padding: 4px 12px; border-radius: 20px; font-size: 12px;
+    background: rgba(59,130,246,0.1); color: var(--accent);
+    border: 1px solid rgba(59,130,246,0.2);
+  }
+  .filter-chip.active {
+    background: var(--accent); color: white; border-color: var(--accent);
+  }
+
+  /* PORTAL GRID */
+  .portal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .portal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .portal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .portal-name { font-weight: 600; font-size: 14px; }
+  .portal-url { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .status-indicator {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .status-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status-orange { background: var(--orange); box-shadow: 0 0 6px var(--orange); }
+  .log-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(30,45,74,0.4);
+  }
+  .log-line:last-child { border-bottom: none; }
+  .log-time { color: var(--muted); margin-right: 8px; }
+  .log-ok { color: var(--green); }
+  .log-warn { color: var(--orange); }
+  .log-info { color: var(--accent); }
+
+  /* WHATSAPP PANEL */
+  .wa-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .wa-phone {
+    background: #1a2a1a;
+    border: 1px solid #2a3a2a;
+    border-radius: 16px;
+    padding: 20px;
+    font-family: system-ui;
+  }
+  .wa-header-bar {
+    background: #075e54;
+    border-radius: 10px 10px 0 0;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    margin: -20px -20px 16px -20px;
+    border-radius: 14px 14px 0 0;
+  }
+  .wa-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #25d366;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .wa-name { font-size: 14px; font-weight: 600; }
+  .wa-status { font-size: 11px; color: rgba(255,255,255,0.7); }
+  .wa-bubble {
+    background: #1f2c1f;
+    border: 1px solid #2a3a2a;
+    border-radius: 4px 12px 12px 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .wa-time { font-size: 10px; color: rgba(255,255,255,0.4); text-align: right; margin-top: 6px; }
+  .wa-bold { font-weight: 700; color: #25d366; }
+  .wa-sep { border-top: 1px solid rgba(255,255,255,0.08); margin: 8px 0; }
+
+  .wa-config { }
+  .config-section { margin-bottom: 20px; }
+  .config-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+  .config-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .config-key { font-size: 13px; }
+  .config-val { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .toggle-on {
+    background: var(--green); width: 36px; height: 20px;
+    border-radius: 10px; position: relative;
+  }
+  .toggle-on::after {
+    content: ''; position: absolute; right: 3px; top: 3px;
+    width: 14px; height: 14px; border-radius: 50%; background: white;
+  }
+
+  /* ANALYTICS */
+  .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .bar-chart { padding: 8px 0; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { font-size: 12px; color: var(--muted); width: 120px; flex-shrink: 0; text-align: right; }
+  .bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    animation: barGrow 1s ease-out forwards;
+    transform-origin: left;
+  }
+  @keyframes barGrow { from { width: 0 !important; } }
+  .bar-val { font-size: 12px; color: var(--text); width: 60px; }
+
+  .pie-legend { }
+  .legend-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+  .legend-pct { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+  .timeline-list { }
+  .tl-item {
+    display: flex; gap: 14px; margin-bottom: 14px;
+    padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .tl-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .tl-days {
+    width: 44px; height: 44px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .tl-days-num { font-size: 18px; font-weight: 700; line-height: 1; }
+  .tl-days-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .tl-urgent { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+  .tl-warn { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: var(--orange); }
+  .tl-ok { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: var(--accent); }
+  .tl-info { flex: 1; }
+  .tl-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .tl-meta { font-size: 11px; color: var(--muted); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🎯</div>
+    <div>
+      <div class="logo-text">Tender<span>AI</span></div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div style="font-size:12px;color:var(--muted);">Gujarat Infrastructure Monitor</div>
+    <div class="badge-live"><div class="dot-pulse"></div> All Systems Live</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('feed')">
+    📊 Live Tender Feed
+  </div>
+  <div class="tab" onclick="showTab('scraper')">
+    ⚙️ Scraper Status
+  </div>
+  <div class="tab" onclick="showTab('whatsapp')">
+    📱 WhatsApp Alerts
+  </div>
+  <div class="tab" onclick="showTab('analytics')">
+    📈 Analytics
+  </div>
+</div>
+
+<!-- TAB 1: LIVE TENDER FEED -->
+<div class="content">
+<div id="tab-feed" class="tab-panel active">
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">New Today</div>
+      <div class="stat-value text-blue">7</div>
+      <div class="stat-sub">Matched your filters</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Closing in 7 Days</div>
+      <div class="stat-value text-orange">3</div>
+      <div class="stat-sub">Urgent review needed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Active</div>
+      <div class="stat-value text-green">24</div>
+      <div class="stat-sub">In your watch radius</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Value</div>
+      <div class="stat-value text-teal">₹312Cr</div>
+      <div class="stat-sub">Active opportunities</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Filtered Tender Results — 200km radius from Palanpur</div>
+      <span class="pill pill-green">Auto-updated 6:47 AM</span>
+    </div>
+    <div class="filter-bar">
+      <span class="filter-chip active">Bitumen Road</span>
+      <span class="filter-chip active">Concrete Road</span>
+      <span class="filter-chip active">Banaskantha</span>
+      <span class="filter-chip active">Mehsana</span>
+      <span class="filter-chip active">₹2Cr – ₹85Cr</span>
+      <span class="filter-chip">+ 3 more</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Tender Details</th>
+          <th>Portal</th>
+          <th>Location</th>
+          <th>Value</th>
+          <th>Close Date</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="tender-name">Bitumen Relaying Work on SH-41 Palanpur–Tharad</div>
+            <div class="tender-sub">NIT No: PWD/BK/2025/0847 — EMD: ₹4.2L</div>
+          </td>
+          <td><span class="pill pill-blue">NIC</span></td>
+          <td>Banaskantha</td>
+          <td><span class="value-badge text-orange">₹21.4 Cr</span></td>
+          <td style="color:var(--red);font-weight:600;">Apr 29</td>
+          <td><span class="pill pill-red">⏰ 3 Days</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tender-name">Construction of New Road Mehsana–Radhanpur Corridor</div>
+            <div class="tender-sub">NIT No: PMGSY/GUJ/2025/0212 — EMD: ₹11.8L</div>
+          </td>
+          <td><span class="pill pill-teal">PMGSY</span></td>
+          <td>Mehsana</td>
+          <td><span class="value-badge text-orange">₹59.3 Cr</span></td>
+          <td>May 4</td>
+          <td><span class="pill pill-orange">⚠️ 8 Days</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tender-name">CC Road Construction, Tharad Town Municipality</div>
+            <div class="tender-sub">NIT No: NPRO/TH/2025/0091 — EMD: ₹2.1L</div>
+          </td>
+          <td><span class="pill pill-orange">nProcure</span></td>
+          <td>Tharad</td>
+          <td><span class="value-badge text-green">₹8.7 Cr</span></td>
+          <td>May 9</td>
+          <td><span class="pill pill-green">Open</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tender-name">Bitumen Road Laying – Patan District Villages Phase 3</div>
+            <div class="tender-sub">NIT No: PWD/PT/2025/0334 — EMD: ₹3.6L</div>
+          </td>
+          <td><span class="pill pill-blue">NIC</span></td>
+          <td>Patan</td>
+          <td><span class="value-badge text-orange">₹18.2 Cr</span></td>
+          <td>Apr 28</td>
+          <td><span class="pill pill-red">⏰ 2 Days</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tender-name">Repair and Relaying SH-62 Siddhpur–Harij</div>
+            <div class="tender-sub">NIT No: PWD/MH/2025/0561 — EMD: ₹6.5L</div>
+          </td>
+          <td><span class="pill pill-blue">NIC</span></td>
+          <td>Siddhpur</td>
+          <td><span class="value-badge text-teal">₹32.7 Cr</span></td>
+          <td>May 15</td>
+          <td><span class="pill pill-green">Open</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tender-name">NHAI Expressway Service Road – Surendranagar Pkg 4</div>
+            <div class="tender-sub">NIT No: NHAI/GUJ/2025/0189 — EMD: ₹19.5L</div>
+          </td>
+          <td><span class="pill pill-orange">nProcure</span></td>
+          <td>Surendranagar</td>
+          <td><span class="value-badge text-orange">₹78.4 Cr</span></td>
+          <td>May 22</td>
+          <td><span class="pill pill-blue">Corrigendum</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="tender-name">Village Road Connectivity – Khedbrahma Taluka</div>
+            <div class="tender-sub">NIT No: PMGSY/SK/2025/0478 — EMD: ₹1.4L</div>
+          </td>
+          <td><span class="pill pill-teal">PMGSY</span></td>
+          <td>Khedbrahma</td>
+          <td><span class="value-badge text-green">₹5.1 Cr</span></td>
+          <td>May 18</td>
+          <td><span class="pill pill-green">Open</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB 2: SCRAPER STATUS -->
+<div id="tab-scraper" class="tab-panel">
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Portals Online</div>
+      <div class="stat-value text-green">3 / 3</div>
+      <div class="stat-sub">All systems healthy</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Today's Run</div>
+      <div class="stat-value text-blue">6:47 AM</div>
+      <div class="stat-sub">Completed in 4m 12s</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tenders Parsed</div>
+      <div class="stat-value text-teal">312</div>
+      <div class="stat-sub">Across all portals today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">New Matches</div>
+      <div class="stat-value text-orange">7</div>
+      <div class="stat-sub">Sent to WhatsApp</div>
+    </div>
+  </div>
+
+  <div class="portal-grid">
+    <div class="portal-card">
+      <div class="portal-header">
+        <div>
+          <div class="portal-name">🌐 NIC e-Tenders</div>
+          <div class="portal-url">etenders.gov.in</div>
+        </div>
+        <div class="status-indicator status-green"></div>
+      </div>
+      <div>
+        <div class="log-line"><span class="log-time">06:42:01</span><span class="log-ok">OK</span> Session initialized (Playwright)</div>
+        <div class="log-line"><span class="log-time">06:42:08</span><span class="log-info">INF</span> Navigating tender list page 1/8</div>
+        <div class="log-line"><span class="log-time">06:43:14</span><span class="log-ok">OK</span> 187 tenders scraped, 4 matched filters</div>
+        <div class="log-line"><span class="log-time">06:43:15</span><span class="log-ok">OK</span> 2 new (not in DB), queued for alert</div>
+        <div class="log-line"><span class="log-time">06:43:16</span><span class="log-ok">OK</span> Run complete — 1m 15s</div>
+      </div>
+    </div>
+    <div class="portal-card">
+      <div class="portal-header">
+        <div>
+          <div class="portal-name">🌐 PMGSY Gujarat</div>
+          <div class="portal-url">pmgsytendersguj.gov.in</div>
+        </div>
+        <div class="status-indicator status-green"></div>
+      </div>
+      <div>
+        <div class="log-line"><span class="log-time">06:43:18</span><span class="log-ok">OK</span> Session initialized (Playwright)</div>
+        <div class="log-line"><span class="log-time">06:43:25</span><span class="log-info">INF</span> Parsing NICGEP table, page 1/3</div>
+        <div class="log-line"><span class="log-time">06:44:02</span><span class="log-warn">WRN</span> ViewState rotation detected, re-auth</div>
+        <div class="log-line"><span class="log-time">06:44:08</span><span class="log-ok">OK</span> 78 tenders scraped, 2 matched filters</div>
+        <div class="log-line"><span class="log-time">06:44:09</span><span class="log-ok">OK</span> Run complete — 51s</div>
+      </div>
+    </div>
+    <div class="portal-card">
+      <div class="portal-header">
+        <div>
+          <div class="portal-name">🌐 nProcure</div>
+          <div class="portal-url">tender.nprocure.com</div>
+        </div>
+        <div class="status-indicator status-green"></div>
+      </div>
+      <div>
+        <div class="log-line"><span class="log-time">06:44:11</span><span class="log-ok">OK</span> Session initialized (Requests + BeautifulSoup)</div>
+        <div class="log-line"><span class="log-time">06:44:19</span><span class="log-info">INF</span> Scraping category: Road Construction</div>
+        <div class="log-line"><span class="log-time">06:45:01</span><span class="log-ok">OK</span> 47 tenders scraped, 1 matched filters</div>
+        <div class="log-line"><span class="log-time">06:45:02</span><span class="log-ok">OK</span> 1 corrigendum on active bid detected</div>
+        <div class="log-line"><span class="log-time">06:45:03</span><span class="log-ok">OK</span> Run complete — 52s</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Scheduler — Daily Run Config</div>
+      <span class="pill pill-green">Running</span>
+    </div>
+    <table>
+      <thead><tr><th>Job</th><th>Schedule</th><th>Last Run</th><th>Duration</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Portal Scrape — All 3</td><td style="font-family:var(--mono);font-size:12px;">0 7 * * *</td><td>Today 06:42</td><td>4m 12s</td><td><span class="pill pill-green">Success</span></td>
+        </tr>
+        <tr>
+          <td>Filter Engine</td><td style="font-family:var(--mono);font-size:12px;">After scrape</td><td>Today 06:46</td><td>0m 8s</td><td><span class="pill pill-green">Success</span></td>
+        </tr>
+        <tr>
+          <td>WhatsApp Digest</td><td style="font-family:var(--mono);font-size:12px;">0 9 * * *</td><td>Today 09:00</td><td>0m 3s</td><td><span class="pill pill-green">Sent</span></td>
+        </tr>
+        <tr>
+          <td>Sheets Sync</td><td style="font-family:var(--mono);font-size:12px;">After scrape</td><td>Today 06:47</td><td>0m 6s</td><td><span class="pill pill-green">Success</span></td>
+        </tr>
+        <tr>
+          <td>7-Day Closure Alert</td><td style="font-family:var(--mono);font-size:12px;">0 8 * * *</td><td>Today 08:00</td><td>0m 2s</td><td><span class="pill pill-green">Sent (3)</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB 3: WHATSAPP ALERTS -->
+<div id="tab-whatsapp" class="tab-panel">
+  <div class="wa-layout">
+    <div>
+      <div class="card-header" style="background:var(--surface);border:1px solid var(--border);border-radius:10px 10px 0 0;margin-bottom:0;">
+        <div class="card-title">Daily Digest Preview — Sent 9:00 AM</div>
+        <span class="pill pill-green">Delivered</span>
+      </div>
+      <div class="wa-phone" style="border-radius:0 0 10px 10px;border-top:none;">
+        <div class="wa-header-bar">
+          <div class="wa-avatar">🎯</div>
+          <div>
+            <div class="wa-name">TenderAI Bot</div>
+            <div class="wa-status">Business Account • Online</div>
+          </div>
+        </div>
+        <div class="wa-bubble">
+          <div>🌅 <span class="wa-bold">Good morning! TenderAI Daily Digest</span></div>
+          <div>Date: 26 Apr 2025 | Run: 06:47 AM</div>
+          <div class="wa-sep"></div>
+          <div><span class="wa-bold">🟢 7 NEW TENDERS TODAY</span></div>
+          <div class="wa-sep"></div>
+          <div>📌 <span class="wa-bold">1.</span> Bitumen Relaying SH-41 Palanpur–Tharad</div>
+          <div>Portal: NIC • Value: ₹21.4 Cr • Close: 29 Apr</div>
+          <div>NIT: PWD/BK/2025/0847</div>
+          <div class="wa-sep"></div>
+          <div>📌 <span class="wa-bold">2.</span> New Road Mehsana–Radhanpur</div>
+          <div>Portal: PMGSY • Value: ₹59.3 Cr • Close: 4 May</div>
+          <div>NIT: PMGSY/GUJ/2025/0212</div>
+          <div class="wa-sep"></div>
+          <div>📌 <span class="wa-bold">3–7.</span> See dashboard for full list</div>
+          <div class="wa-sep"></div>
+          <div><span class="wa-bold">🔴 CLOSING IN 7 DAYS (3)</span></div>
+          <div>• PWD/PT/2025/0334 — 2 days left</div>
+          <div>• PWD/BK/2025/0847 — 3 days left</div>
+          <div>• PMGSY/GUJ/2025/0212 — 8 days left</div>
+          <div class="wa-sep"></div>
+          <div><span class="wa-bold">⚠️ CORRIGENDUM ALERT</span></div>
+          <div>NHAI/GUJ/2025/0189 updated — check nProcure</div>
+          <div class="wa-sep"></div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);">TenderAI • Palanpur, Gujarat • Powered by Python</div>
+          <div class="wa-time">09:00 AM ✓✓</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wa-config">
+      <div class="config-section">
+        <div class="config-label">WhatsApp Config (WATI)</div>
+        <div class="config-row">
+          <span class="config-key">API Provider</span>
+          <span class="config-val">WATI Business</span>
+        </div>
+        <div class="config-row">
+          <span class="config-key">Template Name</span>
+          <span class="config-val">tender_daily_digest</span>
+        </div>
+        <div class="config-row">
+          <span class="config-key">Send Time</span>
+          <span class="config-val">09:00 AM IST daily</span>
+        </div>
+        <div class="config-row">
+          <span class="config-key">Recipients</span>
+          <span class="config-val">+91 98XXXXXXXX</span>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <div class="config-label">Alert Rules</div>
+        <div class="config-row">
+          <span class="config-key">New tender alert</span>
+          <div class="toggle-on"></div>
+        </div>
+        <div class="config-row">
+          <span class="config-key">7-day closure warning</span>
+          <div class="toggle-on"></div>
+        </div>
+        <div class="config-row">
+          <span class="config-key">Corrigendum alert</span>
+          <div class="toggle-on"></div>
+        </div>
+        <div class="config-row">
+          <span class="config-key">Weekend silence mode</span>
+          <div class="toggle-on"></div>
+        </div>
+      </div>
+
+      <div class="config-section">
+        <div class="config-label">Filter Settings</div>
+        <div class="config-row"><span class="config-key">Min value</span><span class="config-val">₹2,00,00,000 (2 Cr)</span></div>
+        <div class="config-row"><span class="config-key">Max value</span><span class="config-val">₹85,00,00,000 (85 Cr)</span></div>
+        <div class="config-row"><span class="config-key">Radius</span><span class="config-val">~200 km from Palanpur</span></div>
+        <div class="config-row"><span class="config-key">Work types</span><span class="config-val">Bitumen, Concrete, New Road</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: ANALYTICS -->
+<div id="tab-analytics" class="tab-panel">
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Tenders This Month</div>
+      <div class="stat-value text-blue">89</div>
+      <div class="stat-sub">Matched filters</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Value (Active)</div>
+      <div class="stat-value text-orange">₹312 Cr</div>
+      <div class="stat-sub">Across 24 open tenders</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg Tender Value</div>
+      <div class="stat-value text-teal">₹13 Cr</div>
+      <div class="stat-sub">This month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Scraper Uptime</div>
+      <div class="stat-value text-green">99.1%</div>
+      <div class="stat-sub">Last 30 days</div>
+    </div>
+  </div>
+
+  <div class="analytics-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Tenders by District</div>
+      </div>
+      <div style="padding:16px 20px;">
+        <div class="bar-chart">
+          <div class="bar-row"><div class="bar-label">Banaskantha</div><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div><div class="bar-val">21 tenders</div></div>
+          <div class="bar-row"><div class="bar-label">Mehsana</div><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><div class="bar-val">15 tenders</div></div>
+          <div class="bar-row"><div class="bar-label">Patan</div><div class="bar-track"><div class="bar-fill" style="width:48%"></div></div><div class="bar-val">12 tenders</div></div>
+          <div class="bar-row"><div class="bar-label">Surendranagar</div><div class="bar-track"><div class="bar-fill" style="width:40%"></div></div><div class="bar-val">10 tenders</div></div>
+          <div class="bar-row"><div class="bar-label">Siddhpur</div><div class="bar-track"><div class="bar-fill" style="width:32%"></div></div><div class="bar-val">8 tenders</div></div>
+          <div class="bar-row"><div class="bar-label">Tharad</div><div class="bar-track"><div class="bar-fill" style="width:28%"></div></div><div class="bar-val">7 tenders</div></div>
+          <div class="bar-row"><div class="bar-label">Other</div><div class="bar-track"><div class="bar-fill" style="width:24%"></div></div><div class="bar-val">6 tenders</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Source Portals Breakdown</div>
+      </div>
+      <div style="padding:16px 20px;">
+        <div class="pie-legend">
+          <div class="legend-row"><div class="legend-dot" style="background:var(--accent)"></div>NIC e-Tenders (etenders.gov.in)<span class="legend-pct">52% — 46 tenders</span></div>
+          <div class="legend-row"><div class="legend-dot" style="background:var(--teal)"></div>PMGSY Gujarat<span class="legend-pct">30% — 27 tenders</span></div>
+          <div class="legend-row"><div class="legend-dot" style="background:var(--orange)"></div>nProcure<span class="legend-pct">18% — 16 tenders</span></div>
+        </div>
+        <div style="margin-top:20px;">
+          <div class="config-label" style="margin-bottom:10px;">Work Type Split</div>
+          <div class="legend-row"><div class="legend-dot" style="background:#22c55e"></div>Bitumen Road Laying<span class="legend-pct">38%</span></div>
+          <div class="legend-row"><div class="legend-dot" style="background:#3b82f6"></div>New Road Construction<span class="legend-pct">27%</span></div>
+          <div class="legend-row"><div class="legend-dot" style="background:#6366f1"></div>Bitumen Relaying<span class="legend-pct">22%</span></div>
+          <div class="legend-row"><div class="legend-dot" style="background:#f59e0b"></div>Concrete Roads<span class="legend-pct">13%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card-header">
+        <div class="card-title">Closure Timeline — Urgent & Upcoming</div>
+        <span class="pill pill-orange">3 closing this week</span>
+      </div>
+      <div style="padding:16px 20px;">
+        <div class="timeline-list">
+          <div class="tl-item">
+            <div class="tl-days tl-urgent"><div class="tl-days-num">2</div><div class="tl-days-label">days</div></div>
+            <div class="tl-info">
+              <div class="tl-name">Bitumen Road Laying – Patan District Villages Phase 3</div>
+              <div class="tl-meta">NIC • NIT: PWD/PT/2025/0334 • Value: ₹18.2 Cr • Banaskantha</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-days tl-urgent"><div class="tl-days-num">3</div><div class="tl-days-label">days</div></div>
+            <div class="tl-info">
+              <div class="tl-name">Bitumen Relaying Work on SH-41 Palanpur–Tharad</div>
+              <div class="tl-meta">NIC • NIT: PWD/BK/2025/0847 • Value: ₹21.4 Cr • Banaskantha</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-days tl-warn"><div class="tl-days-num">8</div><div class="tl-days-label">days</div></div>
+            <div class="tl-info">
+              <div class="tl-name">Construction of New Road Mehsana–Radhanpur Corridor</div>
+              <div class="tl-meta">PMGSY • NIT: PMGSY/GUJ/2025/0212 • Value: ₹59.3 Cr • Mehsana</div>
+            </div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-days tl-ok"><div class="tl-days-num">19</div><div class="tl-days-label">days</div></div>
+            <div class="tl-info">
+              <div class="tl-name">NHAI Expressway Service Road – Surendranagar Pkg 4</div>
+              <div class="tl-meta">nProcure • NIT: NHAI/GUJ/2025/0189 • Value: ₹78.4 Cr • Surendranagar • Corrigendum issued</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- end .content -->
+
+<footer>
+  Built with Python • Playwright • PostgreSQL • WATI WhatsApp API • Google Sheets — Portfolio Demo — AI Automation Specialist
+</footer>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('tab-' + name).classList.add('active');
+  var tabs = document.querySelectorAll('.tab');
+  var map = { feed: 0, scraper: 1, whatsapp: 2, analytics: 3 };
+  tabs[map[name]].classList.add('active');
+}
+</script>
+</body>
+</html>
